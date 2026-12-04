@@ -34,3 +34,6 @@ lxml>=5.1.0
 pypdf>=4.0.0
 pdfplumber>=0.11.0
 selenium>=4.20.0
+
+# SFTP Upload (GameFT)
+paramiko>=3.4.0

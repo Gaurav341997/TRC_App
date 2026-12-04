@@ -60,6 +60,10 @@ class Command(BaseCommand):
                 "name": "NRE/NRO TD Comparison",
                 "script": comparison_dir / "nre_nro_main.py",
             },
+            "summary": {
+                "name": "Summary Rate Comparison",
+                "script": comparison_dir / "summary_main.py",
+            },
         }
 
         only_filter = [

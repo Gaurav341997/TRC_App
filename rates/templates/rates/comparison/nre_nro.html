@@ -210,7 +210,7 @@
                                     {% for row in sheet.rows %}
                                         {% if forloop.counter > 3 %}
                                             <tr class="nre-data-row">
-                                                {% for cell in row.cells|slice:":25" %}
+                                                {% for cell in row.cells %}
                                                     <td class="retail-cell{% if forloop.first %} retail-first-column{% endif %}{% if cell.is_maximum %} retail-highest-rate{% endif %}"
                                                         data-search-value="{{ cell.raw_value|lower }}">
                                                         <span class="retail-cell-value">{{ cell.value }}</span>

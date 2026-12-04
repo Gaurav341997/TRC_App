@@ -1,8 +1,8 @@
+import importlib.util
 import os
 from pathlib import Path
 
 from dotenv import load_dotenv
-from saml2 import BINDING_HTTP_POST
 
 
 # =========================================================
@@ -28,6 +28,21 @@ DEBUG = os.getenv("DEBUG", "True").strip().lower() in (
     "1",
     "yes",
 )
+_enable_saml_env = os.getenv("ENABLE_SAML", "").strip().lower()
+if DEBUG and _enable_saml_env in ("false", "0", "no"):
+    SAML_AVAILABLE = False
+    BINDING_HTTP_POST = None
+else:
+    try:
+        from saml2 import BINDING_HTTP_POST
+        SAML_AVAILABLE = importlib.util.find_spec("djangosaml2") is not None
+        if not SAML_AVAILABLE and not DEBUG:
+            raise ImportError("djangosaml2 is required when DEBUG=False")
+    except ImportError:
+        if not DEBUG:
+            raise  # Never silently disable SAML in UAT/Prod
+        BINDING_HTTP_POST = None
+        SAML_AVAILABLE = False
 
 ALLOWED_HOSTS = [
     host.strip()
@@ -56,11 +71,13 @@ INSTALLED_APPS = [
     "django.contrib.staticfiles",
 
     # SAML application
-    "djangosaml2",
+    # "djangosaml2",
 
     # Treasury application
     "rates",
 ]
+if SAML_AVAILABLE:
+    INSTALLED_APPS.append("djangosaml2")
 
 
 # =========================================================
@@ -72,7 +89,8 @@ MIDDLEWARE = [
     "django.contrib.sessions.middleware.SessionMiddleware",
 
     # Required by djangosaml2 for SAML session handling
-    "djangosaml2.middleware.SamlSessionMiddleware",
+    # "djangosaml2.middleware.SamlSessionMiddleware",
+    *(["djangosaml2.middleware.SamlSessionMiddleware"] if SAML_AVAILABLE else []),
 
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
@@ -181,9 +199,7 @@ DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 # =========================================================
 
 AUTHENTICATION_BACKENDS = (
-    # SAML authentication backend
-    "djangosaml2.backends.Saml2Backend",
-
+    *(["djangosaml2.backends.Saml2Backend"] if SAML_AVAILABLE else []),
     # Standard Django authentication for local/admin login
     "django.contrib.auth.backends.ModelBackend",
 )
@@ -198,7 +214,7 @@ SAML_METADATA_FILE = BASE_DIR / "saml" / "idp_metadata.xml"
 
 LOGIN_URL = os.getenv(
     "LOGIN_URL",
-    "/saml2/login/" if SAML_METADATA_FILE.exists() else "/accounts/login/",
+    "/saml2/login/" if (SAML_AVAILABLE and SAML_METADATA_FILE.exists()) else "/accounts/login/",
 )
 
 LOGIN_REDIRECT_URL = "/"
@@ -271,8 +287,8 @@ SAML_ATTRIBUTE_MAPPING = {
 # =========================================================
 # SAML 2.0 SERVICE PROVIDER CONFIGURATION
 # =========================================================
-
-SAML_CONFIG = {
+if SAML_AVAILABLE:
+    SAML_CONFIG = {
     # Treasury Rate Console Service Provider entity ID
     "entityid": os.getenv(
         "SAML_ENTITY_ID",
@@ -398,3 +414,25 @@ S3_ENDPOINT_URL = os.getenv(
     "S3_ENDPOINT_URL",
     "",
 ).strip()
+
+
+# =========================================================
+# LOCAL SERVER & GAMEFT SFTP EXPORT CONFIGURATION
+# =========================================================
+
+SERVER_EXPORT_DIR = os.getenv(
+    "SERVER_EXPORT_DIR",
+    "/Input",
+).strip()
+
+GAMEFT_SFTP_ENABLED = os.getenv("GAMEFT_SFTP_ENABLED", "False").strip().lower() in (
+    "true",
+    "1",
+    "yes",
+)
+GAMEFT_SFTP_HOST = os.getenv("GAMEFT_SFTP_HOST", "").strip()
+GAMEFT_SFTP_PORT = int(os.getenv("GAMEFT_SFTP_PORT", "22").strip() or "22")
+GAMEFT_SFTP_USER = os.getenv("GAMEFT_SFTP_USER", "").strip()
+GAMEFT_SFTP_PASSWORD = os.getenv("GAMEFT_SFTP_PASSWORD", "").strip()
+GAMEFT_SFTP_KEY_PATH = os.getenv("GAMEFT_SFTP_KEY_PATH", "").strip()
+GAMEFT_SFTP_REMOTE_DIR = os.getenv("GAMEFT_SFTP_REMOTE_DIR", "/").strip()

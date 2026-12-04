@@ -134,7 +134,7 @@
                            autocomplete="off">
                     <label class="retail-highlight-control">
                         <input type="checkbox" id="retail-highlight-toggle" checked>
-                        Show AU comparison colors
+                        Show tenure rank highlights
                     </label>
                 </div>
             </div>
@@ -171,25 +171,25 @@
                                             scope="col">
                                             FD Tenors
                                         </th>
-                                        <th class="retail-cell" scope="colgroup">Public Bank</th>
-                                        <th class="retail-cell" colspan="5" scope="colgroup">Large Private Banks</th>
+                                        <th class="retail-cell retail-au-header" rowspan="2" scope="col">AU Bank</th>
                                         <th class="retail-cell" colspan="3" scope="colgroup">Competition Banks</th>
                                         <th class="retail-cell" colspan="2" scope="colgroup">Other Competition Banks</th>
-                                        <th class="retail-cell" rowspan="2" scope="col">AU Bank</th>
+                                        <th class="retail-cell" colspan="5" scope="colgroup">Large Private Banks</th>
+                                        <th class="retail-cell" scope="colgroup">Public Bank</th>
                                     </tr>
 
                                     <tr class="retail-header-row retail-bank-header">
-                                        <th class="retail-cell" scope="col">SBI</th>
+                                        <th class="retail-cell" scope="col">IndusInd</th>
+                                        <th class="retail-cell" scope="col">IDFC</th>
+                                        <th class="retail-cell" scope="col">Bandhan</th>
+                                        <th class="retail-cell" scope="col">RBL</th>
+                                        <th class="retail-cell" scope="col">DCB</th>
                                         <th class="retail-cell" scope="col">HDFC</th>
                                         <th class="retail-cell" scope="col">ICICI</th>
                                         <th class="retail-cell" scope="col">Axis</th>
                                         <th class="retail-cell" scope="col">Kotak</th>
                                         <th class="retail-cell" scope="col">Yes</th>
-                                        <th class="retail-cell" scope="col">IndusInd</th>
-                                        <th class="retail-cell" scope="col">IDFC</th>
-                                        <th class="retail-cell" scope="col">Bandhan</th>
-                                        <th class="retail-cell" scope="col">DCB</th>
-                                        <th class="retail-cell" scope="col">RBL</th>
+                                        <th class="retail-cell" scope="col">SBI</th>
                                     </tr>
                                 </thead>
 
@@ -256,23 +256,51 @@
         return Number.isFinite(value) ? value : null;
     }
 
-    function applyAuComparison(panel) {
+    function applyTenureRanking(panel) {
         if (!panel) return;
-        panel.querySelectorAll(".retail-data-row").forEach(function (row) {
+        const rows = Array.from(panel.querySelectorAll(".retail-data-row"));
+
+        rows.forEach(function (row) {
             const cells = Array.from(row.querySelectorAll("td"));
-            if (cells.length < 12) return;
-            const auRate = parseRate(cells[11]);
+            if (cells.length < 3) return;
+
             cells.forEach(function (cell) {
-                cell.classList.remove("rate-lower-than-au", "rate-higher-than-au", "rate-equal-to-au", "rate-au-bank");
+                cell.classList.remove(
+                    "rate-rank-1",
+                    "rate-rank-2",
+                    "rate-rank-3",
+                    "rate-lower-than-au",
+                    "rate-higher-than-au",
+                    "rate-equal-to-au",
+                    "rate-au-bank"
+                );
             });
-            cells[11].classList.add("rate-au-bank");
-            for (let index = 1; index <= 10; index += 1) {
-                const competitor = parseRate(cells[index]);
-                if (competitor === null || auRate === null) continue;
-                if (competitor < auRate) cells[index].classList.add("rate-lower-than-au");
-                else if (competitor > auRate) cells[index].classList.add("rate-higher-than-au");
-                else cells[index].classList.add("rate-equal-to-au");
+
+            const rateMap = [];
+            for (let index = 1; index < cells.length; index += 1) {
+                const value = parseRate(cells[index]);
+                if (value !== null) {
+                    rateMap.push({ cell: cells[index], rate: value });
+                }
             }
+            if (rateMap.length === 0) return;
+
+            const uniqueRates = Array.from(new Set(rateMap.map(function (item) { return item.rate; })))
+                .sort(function (a, b) { return b - a; });
+
+            const rank1 = uniqueRates[0];
+            const rank2 = uniqueRates.length > 1 ? uniqueRates[1] : null;
+            const rank3 = uniqueRates.length > 2 ? uniqueRates[2] : null;
+
+            rateMap.forEach(function (item) {
+                if (Math.abs(item.rate - rank1) < 1e-6) {
+                    item.cell.classList.add("rate-rank-1");
+                } else if (rank2 !== null && Math.abs(item.rate - rank2) < 1e-6) {
+                    item.cell.classList.add("rate-rank-2");
+                } else if (rank3 !== null && Math.abs(item.rate - rank3) < 1e-6) {
+                    item.cell.classList.add("rate-rank-3");
+                }
+            });
         });
     }
 
@@ -293,7 +321,7 @@
     }
 
     function activateSheet(sheetKey) {
-        applyAuComparison(getActivePanel());
+        applyTenureRanking(getActivePanel());
 
     tabButtons.forEach(function (button) {
             const isActive = button.dataset.retailSheet === sheetKey;
@@ -307,7 +335,7 @@
             panel.hidden = !isActive;
         });
 
-        applyAuComparison(getActivePanel());
+        applyTenureRanking(getActivePanel());
 
         if (searchInput) searchInput.value = "";
         filterActiveTable("");
@@ -334,7 +362,7 @@
         });
     }
 
-    applyAuComparison(getActivePanel());
+    applyTenureRanking(getActivePanel());
 })();
 </script>
 {% endblock %}

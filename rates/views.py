@@ -1,11 +1,14 @@
+
 import json
 import logging
 import os
 import subprocess
 import sys
+import threading
 from datetime import datetime
 from functools import wraps
 from pathlib import Path
+from typing import Optional, Tuple
 
 from django.conf import settings
 from django.contrib import messages
@@ -28,6 +31,7 @@ from .services import (
     eff_stamp,
     parse_csv_to_dict,
     upload_to_s3,
+    upload_to_gameft_sftp,
 )
 
 
@@ -48,6 +52,7 @@ PERM_ACCESS_RATE_CONSOLE = f"{TRC_APP_LABEL}.access_rate_console"
 PERM_ACCESS_RETAIL_TD = f"{TRC_APP_LABEL}.access_retail_td"
 PERM_ACCESS_BULK_TD = f"{TRC_APP_LABEL}.access_bulk_td"
 PERM_ACCESS_NRE_NRO_TD = f"{TRC_APP_LABEL}.access_nre_nro_td"
+PERM_ACCESS_SUMMARY_TD = f"{TRC_APP_LABEL}.access_summary_td"
 
 # Maximum allowed CSV upload size = 1 MB
 MAX_UPLOAD_SIZE = 1 * 1024 * 1024
@@ -172,6 +177,7 @@ def user_has_module_access(user, module_key):
         "retail": PERM_ACCESS_RETAIL_TD,
         "bulk": PERM_ACCESS_BULK_TD,
         "nre_nro": PERM_ACCESS_NRE_NRO_TD,
+        "summary": PERM_ACCESS_SUMMARY_TD,
     }
     required_perm = perm_map.get(module_key)
     if not required_perm:
@@ -394,6 +400,7 @@ def home(request):
             "can_access_retail": user_has_module_access(request.user, "retail"),
             "can_access_bulk": user_has_module_access(request.user, "bulk"),
             "can_access_nre_nro": user_has_module_access(request.user, "nre_nro"),
+            "can_access_summary": user_has_module_access(request.user, "summary"),
         },
     )
 
@@ -702,6 +709,12 @@ def _remove_dashboard_note_rows(matrix, stop_markers=None):
 
         cleaned_matrix.append(row)
 
+    while cleaned_matrix and not any(
+        cell is not None and str(cell).strip() != ""
+        for cell in cleaned_matrix[-1]
+    ):
+        cleaned_matrix.pop()
+
     return cleaned_matrix
 
 
@@ -865,10 +878,17 @@ def _load_retail_dashboard_data():
 
             worksheet = workbook[configured_sheet_name]
 
+            header_rows = 3 if sheet_config["key"] in ("regular_peak", "senior_peak") else 2
+
             sheet_data = _build_retail_sheet_data(
                 worksheet=worksheet,
-                header_row_count=2,
+                header_row_count=header_rows,
                 stop_markers=[
+                    "Legend",
+                    "Highest in tenure",
+                    "2nd highest in tenure",
+                    "3rd highest in tenure",
+                    "Other rates",
                     "Colour logic",
                     "Color logic",
                     "AU Bank rate is higher",
@@ -1160,6 +1180,9 @@ def publish(request, slug):
             f"{timestamp_str}.csv"
         )
 
+        # Extract date part (YYYYMMDD) from timestamp_str
+        date_part = timestamp_str.split("_")[0]
+
         # Save local server copy (Delete same-day older files ONLY for THIS product)
         SERVER_EXPORT_DIR = getattr(settings, "SERVER_EXPORT_DIR", "/Input")
 
@@ -1168,9 +1191,6 @@ def publish(request, slug):
                 SERVER_EXPORT_DIR,
                 exist_ok=True,
             )
-
-            # Extract date part (YYYYMMDD) from timestamp_str
-            date_part = timestamp_str.split("_")[0]
 
             # Delete ONLY same-day old files for THIS specific product (prevents replacing other products)
             for existing_file in os.listdir(SERVER_EXPORT_DIR):
@@ -1215,6 +1235,21 @@ def publish(request, slug):
         except Exception as exc:
             print(f"[S3 WARNING] S3 upload failed: {exc}")
 
+        # Upload BOTH generated CSV files to GameFT SFTP (with same-day overwrite)
+        gameft_uploaded = False
+        try:
+            gameft_uploaded = upload_to_gameft_sftp(
+                [(filename1, content1), (filename2, content2)],
+                clean_label=clean_label,
+                date_part=date_part,
+            )
+            if gameft_uploaded:
+                print(f"[GAMEFT SUCCESS] Both files uploaded to GameFT SFTP: {filename1}, {filename2}")
+            else:
+                print("[GAMEFT WARNING] GameFT SFTP upload failed or disabled.")
+        except Exception as exc:
+            print(f"[GAMEFT WARNING] GameFT SFTP upload failed: {exc}")
+
         return JsonResponse(
             {
                 "ok": True,
@@ -1223,6 +1258,7 @@ def publish(request, slug):
                 "nom_filename": filename2,
                 "nom_content": content2,
                 "s3_uploaded": (s3_success1 and s3_success2),
+                "gameft_uploaded": gameft_uploaded,
                 "published": published_dict,
                 "working": working_dict,
             }
@@ -1755,6 +1791,10 @@ def _load_comparison_dashboard_data(
                     "AU Bank rate is higher",
                     "AU Bank rate is lower",
                     "Rates are equal",
+                    "Highest in tenure",
+                    "2nd highest in tenure",
+                    "3rd highest in tenure",
+                    "Legend",
                     "Rate category",
                     "Tenure rule",
                     "Note",
@@ -1767,27 +1807,42 @@ def _load_comparison_dashboard_data(
             # ------------------------------------------------
             # Bulk workbooks contain blank separator columns between
             # bank groups. The Bulk dashboard template expects a compact
-            # matrix containing exactly:
+            # matrix containing:
             #
-            # 1 tenure column + 28 rate columns = 29 UI columns.
+            # 1 tenure column + 30 rate columns = 31 UI columns (15 banks:
+            # AU Bank: AU C, AU NC (2 cols)
+            # Mid Private: Yes Bank, IndusInd, Bandhan, IDFC (8 cols)
+            # Other Banks: RBL Bank, DCB (4 cols)
+            # Large Private: HDFC, ICICI, Axis, Kotak (8 cols)
+            # Public: SBI, BOB, Union, PNB (8 cols)
             #
             # Excel columns retained:
-            # A:I   -> Tenure and Public Banks
-            # K:R   -> Large Private Banks
-            # T:AC  -> Mid Private and Other Banks
-            # AF:AG -> AU Bank Callable and Non-Callable
+            # A (0)       -> Tenure
+            # B:C (1..2)  -> AU Bank (AU C, AU NC)
+            # E:L (4..11) -> Mid Private Banks (Yes Bank, IndusInd, Bandhan, IDFC)
+            # N:Q (13..16)-> Other Banks (RBL Bank, DCB)
+            # S:Z (18..25)-> Large Private Banks (HDFC, ICICI, Axis, Kotak)
+            # AB:AI (27..34)-> Public Banks (SBI, BOB, Union, PNB)
             #
             # This is intentionally Bulk-only so Retail and NRE/NRO
             # retain their existing workbook layouts and behaviour.
             if module_label == "Bulk TD":
-                bulk_ui_column_indexes = [
-                    0,                  # Excel A: Tenure
-                    *range(1, 9),       # Excel B:I
-                    *range(10, 18),     # Excel K:R
-                    *range(19, 29),     # Excel T:AC
-                    31,                 # Excel AF: AU Callable
-                    32,                 # Excel AG: AU Non-Callable
-                ]
+                raw_rows = sheet_data.get("rows", [])
+                if len(raw_rows) > 2 and len(raw_rows[2].get("cells", [])) > 0:
+                    type_cells = raw_rows[2]["cells"]
+                    bulk_ui_column_indexes = [
+                        col_idx for col_idx, cell in enumerate(type_cells)
+                        if col_idx == 0 or cell.get("value") in ("C", "NC")
+                    ]
+                else:
+                    bulk_ui_column_indexes = [
+                        0,
+                        *range(1, 3),    # AU Bank (2 cols)
+                        *range(4, 12),   # Mid Private Banks (8 cols)
+                        *range(13, 17),  # Other Banks (4 cols)
+                        *range(18, 26),  # Large Private Banks (8 cols)
+                        *range(27, 35),  # Public Banks (8 cols)
+                    ]
 
                 compact_rows = []
 
@@ -2032,6 +2087,118 @@ def download_retail_comparison(request):
         ),
     )
 
+
+# ============================================================
+# SUMMARY COMPARISON DASHBOARD
+# ============================================================
+
+SUMMARY_WORKBOOK_NAME = "AU_Summary_Rate_Comparison.xlsx"
+
+
+def _summary_workbook_path():
+    return (
+        Path(settings.BASE_DIR)
+        / "rates"
+        / "comparison_engine"
+        / SUMMARY_WORKBOOK_NAME
+    )
+
+
+def _ensure_summary_workbook_up_to_date(summary_data):
+    """Regenerate Summary workbook if missing or older than latest Retail/Bulk CSVs."""
+    from .comparison_engine import summary_main
+
+    wb_path = _summary_workbook_path()
+    source_dirs = [
+        Path(settings.BASE_DIR) / "rates" / "comparison_engine" / "output",
+        Path(settings.BASE_DIR) / "rates" / "comparison_engine" / "output_bulk",
+    ]
+    latest_csv_mtime = 0.0
+    for d in source_dirs:
+        if d.exists():
+            for csv_file in d.glob("*.csv"):
+                latest_csv_mtime = max(latest_csv_mtime, csv_file.stat().st_mtime)
+
+    needs_build = (not wb_path.exists()) or (
+        latest_csv_mtime > 0 and wb_path.stat().st_mtime < latest_csv_mtime
+    )
+    if needs_build:
+        wb_path = summary_main.build_summary_workbook(summary_data)
+    return wb_path
+
+
+def _load_summary_dashboard_data():
+    """Build Retail + Bulk Summary data (T vs T-1 day) and workbook metadata."""
+    from .comparison_engine import summary_main
+
+    result = {
+        "available": False,
+        "error": None,
+        "summary": None,
+        "updated_at": None,
+    }
+    try:
+        summary_data = summary_main.build_summary_data()
+        wb_path = _ensure_summary_workbook_up_to_date(summary_data)
+        if wb_path.exists():
+            stats = wb_path.stat()
+            result["updated_at"] = timezone.localtime(
+                datetime.fromtimestamp(
+                    stats.st_mtime,
+                    tz=timezone.get_current_timezone(),
+                )
+            )
+        result["summary"] = summary_data
+        result["available"] = True
+    except Exception as exc:
+        result["error"] = f"Unable to build Summary comparison data. Reason: {exc}"
+    return result
+
+
+@module_access_required("summary", "Summary Dashboard")
+def summary_comparison(request):
+    """Display the combined Retail & Bulk Summary comparison dashboard."""
+    summary_result = _load_summary_dashboard_data()
+    return render(
+        request,
+        "rates/comparison/summary.html",
+        {
+            "is_admin": _is_trc_admin(request.user),
+            "workbook_available": summary_result.get("available", False),
+            "workbook_error": summary_result.get("error"),
+            "workbook_updated_at": summary_result.get("updated_at"),
+            "summary": summary_result.get("summary") or {},
+        },
+    )
+
+
+@module_api_access_required("summary")
+def download_summary_comparison(request):
+    """Download the latest generated Summary comparison workbook."""
+    summary_result = _load_summary_dashboard_data()
+    workbook_path = _summary_workbook_path()
+    if not summary_result.get("available") or not workbook_path.exists():
+        return JsonResponse(
+            {
+                "ok": False,
+                "errors": [
+                    summary_result.get("error")
+                    or "Summary comparison workbook has not been generated yet."
+                ],
+            },
+            status=404,
+        )
+
+    return FileResponse(
+        workbook_path.open("rb"),
+        as_attachment=True,
+        filename=workbook_path.name,
+        content_type=(
+            "application/vnd.openxmlformats-officedocument."
+            "spreadsheetml.sheet"
+        ),
+    )
+
 # ============================================================
 # MANUAL RATE REFRESH
 # ============================================================
@@ -2039,90 +2206,210 @@ def download_retail_comparison(request):
 logger = logging.getLogger(__name__)
 
 
+def _resolve_python_executable(project_dir: Path) -> str:
+    """Find the best Python executable (virtual environment first, fallback to sys.executable)."""
+    candidates = [
+        project_dir / ".venv" / "bin" / "python",
+        project_dir / "venv" / "bin" / "python",
+        project_dir.parent / ".venv" / "bin" / "python",
+        Path(sys.prefix) / "bin" / "python",
+        project_dir / ".venv" / "Scripts" / "python.exe",
+        project_dir / "venv" / "Scripts" / "python.exe",
+        Path(sys.prefix) / "Scripts" / "python.exe",
+    ]
+    for cand in candidates:
+        if cand.is_file() and (os.access(cand, os.X_OK) or os.name == "nt"):
+            return str(cand)
+    return sys.executable
+
+
+def _is_refresh_running(project_dir: Path):
+    """Check if a refresh process is actively running via PID file."""
+    pid_file = project_dir / "rates" / "comparison_engine" / "logs" / "refresh.pid"
+    if not pid_file.exists():
+        return False, None
+    try:
+        pid = int(pid_file.read_text(encoding="utf-8").strip())
+        if os.name == "posix":
+            os.kill(pid, 0)
+            return True, pid
+        elif os.name == "nt":
+            import ctypes
+            kernel32 = ctypes.windll.kernel32
+            handle = kernel32.OpenProcess(0x1000, False, pid)
+            if handle:
+                kernel32.CloseHandle(handle)
+                return True, pid
+            return False, None
+    except (OSError, ValueError):
+        try:
+            pid_file.unlink(missing_ok=True)
+        except OSError:
+            pass
+        return False, None
+    return False, None
+
+
 @trc_access_required
 @require_GET
 def refresh_all_rates(request):
     """
-    Run Retail, Bulk and NRE/NRO comparison scripts.
+    Run Retail, Bulk and NRE/NRO comparison scripts in a detached background process.
 
-    The user is redirected back to the module from which refresh was started.
-    Each script runs in a separate process so one failure does not crash Django.
+    On Linux UAT (under Gunicorn/uWSGI), this spawns a detached session (start_new_session=True)
+    so the process is not killed when the HTTP request ends or the worker recycles.
+    The module from which the refresh was initiated (e.g. Bulk) is prioritized to run first.
+    All output is streamed directly to rates/comparison_engine/logs/refresh_execution.log.
     """
     requested_page = request.GET.get("next", "home")
     allowed_redirects = {
         "retail": "retail_comparison",
         "bulk": "bulk_comparison",
         "nre_nro": "nre_nro_comparison",
+        "summary": "summary_comparison",
         "home": "home",
     }
     redirect_url_name = allowed_redirects.get(requested_page, "home")
+
     project_dir = Path(settings.BASE_DIR)
+    log_dir = project_dir / "rates" / "comparison_engine" / "logs"
+    log_dir.mkdir(parents=True, exist_ok=True)
 
-    scrapers = [
-        (
-            "Retail",
-            project_dir / "rates" / "comparison_engine" / "retail_main.py",
-        ),
-        (
-            "Bulk",
-            project_dir / "rates" / "comparison_engine" / "bulk_main.py",
-        ),
-        (
-            "NRE/NRO",
-            project_dir / "rates" / "comparison_engine" / "nre_nro_main.py",
-        ),
-    ]
-
-    successful_scrapers = []
-    failed_scrapers = []
-
-    for scraper_name, scraper_path in scrapers:
-        if not scraper_path.exists():
-            logger.error("%s script not found: %s", scraper_name, scraper_path)
-            failed_scrapers.append(scraper_name)
-            continue
-
-        try:
-            process = subprocess.run(
-                [sys.executable, str(scraper_path)],
-                cwd=str(project_dir),
-                capture_output=True,
-                text=True,
-                timeout=900,
-                check=False,
-            )
-
-            if process.returncode == 0:
-                successful_scrapers.append(scraper_name)
-                logger.info("%s rates refreshed successfully.", scraper_name)
-            else:
-                failed_scrapers.append(scraper_name)
-                logger.error(
-                    "%s refresh failed.\nSTDOUT:\n%s\nSTDERR:\n%s",
-                    scraper_name,
-                    process.stdout,
-                    process.stderr,
-                )
-
-        except subprocess.TimeoutExpired:
-            failed_scrapers.append(scraper_name)
-            logger.exception("%s scraper timed out.", scraper_name)
-        except Exception:
-            failed_scrapers.append(scraper_name)
-            logger.exception("%s scraper execution failed.", scraper_name)
-
-    if not failed_scrapers:
-        messages.success(request, "Rates refreshed successfully.")
-    elif successful_scrapers:
+    is_running, running_pid = _is_refresh_running(project_dir)
+    if is_running:
         messages.warning(
             request,
-            "Rates were partially refreshed. Please check the application logs.",
+            f"A rate refresh is already in progress (PID {running_pid}). "
+            "Please wait a moment and reload the page.",
         )
-    else:
-        messages.error(
-            request,
-            "Rates could not be refreshed. Please check the application logs.",
+        return redirect(redirect_url_name)
+
+    python_executable = _resolve_python_executable(project_dir)
+
+    all_scrapers = {
+        "retail": ("Retail TD", "rates/comparison_engine/retail_main.py"),
+        "bulk": ("Bulk TD", "rates/comparison_engine/bulk_main.py"),
+        "nre_nro": ("NRE/NRO TD", "rates/comparison_engine/nre_nro_main.py"),
+        "summary": ("Summary", "rates/comparison_engine/summary_main.py"),
+    }
+
+    # Prioritize the module the user is currently viewing so it updates first
+    ordered_keys = []
+    if requested_page in all_scrapers and requested_page != "summary":
+        ordered_keys.append(requested_page)
+    for k in ("bulk", "retail", "nre_nro", "summary"):
+        if k not in ordered_keys:
+            ordered_keys.append(k)
+
+    ordered_scrapers = [all_scrapers[k] for k in ordered_keys]
+
+    runner_script = f"""
+import os, sys, subprocess
+from datetime import datetime
+from pathlib import Path
+
+project_dir = Path(r'{project_dir}')
+log_path = project_dir / 'rates' / 'comparison_engine' / 'logs' / 'refresh_execution.log'
+pid_path = project_dir / 'rates' / 'comparison_engine' / 'logs' / 'refresh.pid'
+
+try:
+    pid_path.write_text(str(os.getpid()), encoding='utf-8')
+except Exception:
+    pass
+
+scrapers = {repr(ordered_scrapers)}
+
+with open(log_path, 'a', encoding='utf-8') as log:
+    now_str = datetime.now().strftime('%Y-%m-%d %H:%M:%S')
+    log.write(f'\\n[{{now_str}}] ========================================================\\n')
+    log.write(f'[{{now_str}}] Background rate refresh started (PID: {{os.getpid()}})\\n')
+    log.write(f'[{{now_str}}] Python: {{sys.executable}}\\n')
+    log.write(f'[{{now_str}}] Execution order: {{", ".join(s[0] for s in scrapers)}}\\n')
+    log.flush()
+
+    for name, rel_path in scrapers:
+        script = project_dir / rel_path
+        if not script.exists():
+            log.write(f'[{{datetime.now():%Y-%m-%d %H:%M:%S}}] [ERROR] Script not found: {{script}}\\n')
+            log.flush()
+            continue
+
+        log.write(f'[{{datetime.now():%Y-%m-%d %H:%M:%S}}] Starting {{name}} ({{script.name}})...\\n')
+        log.flush()
+        try:
+            res = subprocess.run(
+                [sys.executable, str(script)],
+                cwd=str(project_dir),
+                stdout=log,
+                stderr=subprocess.STDOUT,
+                timeout=900,
+                check=False
+            )
+            log.write(f'[{{datetime.now():%Y-%m-%d %H:%M:%S}}] {{name}} finished with exit code {{res.returncode}}\\n')
+        except subprocess.TimeoutExpired:
+            log.write(f'[{{datetime.now():%Y-%m-%d %H:%M:%S}}] [TIMEOUT] {{name}} timed out after 900s\\n')
+        except Exception as exc:
+            log.write(f'[{{datetime.now():%Y-%m-%d %H:%M:%S}}] [EXCEPTION] {{name}} failed: {{exc}}\\n')
+        log.flush()
+
+    log.write(f'[{{datetime.now():%Y-%m-%d %H:%M:%S}}] Background rate refresh completed.\\n')
+    log.flush()
+
+try:
+    pid_path.unlink(missing_ok=True)
+except Exception:
+    pass
+"""
+
+    popen_kwargs = {
+        "cwd": str(project_dir),
+        "stdin": subprocess.DEVNULL,
+        "stdout": subprocess.DEVNULL,
+        "stderr": subprocess.DEVNULL,
+        "close_fds": True,
+    }
+
+    if os.name == "posix":
+        # Detach completely on Linux so Gunicorn worker lifecycle does not kill the refresh
+        popen_kwargs["start_new_session"] = True
+    elif os.name == "nt":
+        popen_kwargs["creationflags"] = (
+            subprocess.CREATE_NEW_PROCESS_GROUP | subprocess.DETACHED_PROCESS
         )
 
+    try:
+        subprocess.Popen(
+            [python_executable, "-c", runner_script],
+            **popen_kwargs,
+        )
+        logger.info(
+            "Detached rate refresh process spawned (requested: %s, python: %s)",
+            requested_page,
+            python_executable,
+        )
+    except Exception as exc:
+        logger.exception("Failed to spawn detached refresh process: %s", exc)
+        messages.error(
+            request,
+            f"Failed to start rate refresh in background: {exc}",
+        )
+        return redirect(redirect_url_name)
+
+    module_title = (
+        "Bulk TD"
+        if requested_page == "bulk"
+        else "Retail TD"
+        if requested_page == "retail"
+        else "NRE/NRO TD"
+        if requested_page == "nre_nro"
+        else "Summary"
+        if requested_page == "summary"
+        else "Rate"
+    )
+    messages.info(
+        request,
+        f"{module_title} refresh has started in the background. "
+        "Please reload the page in about 30-60 seconds.",
+    )
     return redirect(redirect_url_name)
 

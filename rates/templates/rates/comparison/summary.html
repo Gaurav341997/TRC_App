@@ -1,0 +1,450 @@
+{% extends "rates/base.html" %}
+
+{% block body %}
+{% url "home" as home_url %}
+{% url "logout" as logout_url %}
+
+<header class="topbar">
+    <div class="topbar-inner">
+        <div class="brand">
+            <div class="brand-mark">INR</div>
+            <span class="brand-name">Treasury Rates</span>
+
+            {% if is_admin %}
+                <a href="/admin/" class="role-chip role-admin" title="Open Admin Panel">
+                    Administrator
+                </a>
+                <a href="/admin/auth/user/" class="manage-users-link">
+                    Manage Users
+                </a>
+            {% else %}
+                <span class="role-chip role-user">Treasury User</span>
+            {% endif %}
+        </div>
+
+        <div class="topbar-actions">
+            <a href="{% url 'home' %}"
+               class="topbar-home-button"
+               title="Go to application home">
+                <svg width="16"
+                     height="16"
+                     viewBox="0 0 24 24"
+                     fill="none"
+                     stroke="currentColor"
+                     stroke-width="2.2"
+                     stroke-linecap="round"
+                     stroke-linejoin="round"
+                     aria-hidden="true">
+                    <path d="M3 11L12 3L21 11"></path>
+                    <path d="M5 10V21H19V10"></path>
+                    <path d="M9 21V14H15V21"></path>
+                </svg>
+                <span>Home</span>
+            </a>
+
+            <form action="{{ logout_url }}" method="post" class="logout-form">
+                {% csrf_token %}
+                <button type="submit" class="signout">Sign out</button>
+            </form>
+        </div>
+    </div>
+</header>
+
+<main class="retail-dashboard summary-dashboard">
+    <section class="retail-dashboard-header">
+        <div class="retail-dashboard-title-wrap">
+            <h1>Retail &amp; Bulk Peak Rate Summary</h1>
+            <p>Side-by-side comparison of Latest (T) vs Previous (T-1 day) peak rates across Retail TD and Bulk TD.</p>
+
+            {% if workbook_available %}
+                <div class="retail-last-updated">
+                    Last updated:
+                    <strong>{{ workbook_updated_at|date:"d-M-Y H:i" }}</strong>
+                </div>
+            {% endif %}
+        </div>
+
+        <div class="retail-header-actions">
+            <a href="{% url 'refresh_all_rates' %}?next=summary"
+               class="retail-download-button"
+               title="Refresh Retail, Bulk and Summary rates">
+                Refresh Rates
+            </a>
+
+            {% if workbook_available %}
+                <a href="{% url 'download_summary_comparison' %}"
+                   class="retail-download-button"
+                   title="Download the Summary comparison Excel workbook">
+                    Download Excel
+                </a>
+            {% else %}
+                <button type="button"
+                        class="retail-download-button"
+                        disabled
+                        title="Summary workbook is unavailable">
+                    Download Excel
+                </button>
+            {% endif %}
+        </div>
+    </section>
+
+    {% if messages %}
+        <section class="comparison-message-list">
+            {% for message in messages %}
+                <div class="comparison-message{% if message.tags %} {{ message.tags }}{% endif %}">
+                    {{ message }}
+                </div>
+            {% endfor %}
+        </section>
+    {% endif %}
+
+    {% if workbook_error %}
+        <section class="retail-error-message">
+            <strong>Summary comparison unavailable</strong>
+            <div>{{ workbook_error }}</div>
+        </section>
+    {% endif %}
+
+    {% if workbook_available and summary %}
+        <section class="retail-dashboard-card">
+            <div class="retail-toolbar">
+                <div class="retail-sheet-tabs" role="tablist" aria-label="Summary sections">
+                    <button type="button"
+                            class="retail-sheet-tab active"
+                            data-summary-tab="all"
+                            role="tab"
+                            aria-selected="true">
+                        All Summary
+                    </button>
+                    <button type="button"
+                            class="retail-sheet-tab"
+                            data-summary-tab="retail"
+                            role="tab"
+                            aria-selected="false">
+                        RTD Rates (Retail)
+                    </button>
+                    <button type="button"
+                            class="retail-sheet-tab"
+                            data-summary-tab="bulk_3_10"
+                            role="tab"
+                            aria-selected="false">
+                        BTD (3 Cr - 10 Cr)
+                    </button>
+                    <button type="button"
+                            class="retail-sheet-tab"
+                            data-summary-tab="bulk_10_plus"
+                            role="tab"
+                            aria-selected="false">
+                        BTD (Above 10 Cr)
+                    </button>
+                </div>
+
+                <div class="retail-filter-wrap">
+                    <label for="summary-table-search" class="retail-search-label">
+                        Search
+                    </label>
+                    <input type="search"
+                           id="summary-table-search"
+                           class="retail-search-input"
+                           placeholder="Search bank, group or tenor..."
+                           autocomplete="off">
+                    <label class="retail-highlight-control">
+                        <input type="checkbox" id="summary-change-toggle" checked>
+                        Highlight rate changes
+                    </label>
+                </div>
+            </div>
+
+            <!-- Section 1: Retail RTD Rates -->
+            <section class="summary-section-block" data-summary-section="retail">
+                <div class="summary-section-banner summary-banner-peach">
+                    <h2>{{ summary.retail.banner_title }}</h2>
+                    <span class="summary-date-meta">
+                        Latest (T): <strong>{{ summary.retail.latest_display }}</strong>
+                        &nbsp;|&nbsp;
+                        Previous ({% if summary.retail.is_exact_t_minus_1 %}T-1{% else %}Prior Run{% endif %}):
+                        <strong>{{ summary.retail.previous_display }}</strong>
+                    </span>
+                </div>
+
+                <div class="summary-dual-grid">
+                    <div class="summary-table-card">
+                        <div class="summary-panel-heading">{{ summary.retail.left_title }}</div>
+                        <div class="summary-table-scroll">
+                            <table class="summary-table">
+                                <thead>
+                                    <tr>
+                                        <th>Category</th>
+                                        <th>Name of bank</th>
+                                        <th>Previous</th>
+                                        <th>Latest</th>
+                                        <th>Change</th>
+                                        <th>{{ summary.retail.tenure_col }}</th>
+                                        <th>{{ summary.retail.date_col }}</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for row in summary.retail.left_rows %}
+                                        <tr class="summary-data-row{% if row.is_au %} summary-au-row{% else %} summary-group-{{ row.group_color|lower }}{% endif %}{% if row.changed %} summary-changed-row{% endif %}">
+                                            <td class="summary-group-cell">{% if not row.is_au %}{{ row.group_label }}{% endif %}</td>
+                                            <td class="summary-bank-cell">{{ row.bank_name }}</td>
+                                            <td class="summary-num-cell">{{ row.previous_display }}</td>
+                                            <td class="summary-num-cell">{{ row.latest_display }}</td>
+                                            <td class="summary-num-cell{% if row.changed %} summary-change-active{% endif %}">{{ row.change_display }}</td>
+                                            <td class="summary-tenor-cell">{{ row.tenure }}</td>
+                                            <td class="summary-date-cell">{{ row.effective_date }}</td>
+                                        </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <div class="summary-table-card">
+                        <div class="summary-panel-heading">{{ summary.retail.right_title }}</div>
+                        <div class="summary-table-scroll">
+                            <table class="summary-table">
+                                <thead>
+                                    <tr>
+                                        <th>Category</th>
+                                        <th>Name of bank</th>
+                                        <th>Previous</th>
+                                        <th>Latest</th>
+                                        <th>Change</th>
+                                        <th>{{ summary.retail.tenure_col }}</th>
+                                        <th>{{ summary.retail.date_col }}</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for row in summary.retail.right_rows %}
+                                        <tr class="summary-data-row{% if row.is_au %} summary-au-row{% else %} summary-group-{{ row.group_color|lower }}{% endif %}{% if row.changed %} summary-changed-row{% endif %}">
+                                            <td class="summary-group-cell">{% if not row.is_au %}{{ row.group_label }}{% endif %}</td>
+                                            <td class="summary-bank-cell">{{ row.bank_name }}</td>
+                                            <td class="summary-num-cell">{{ row.previous_display }}</td>
+                                            <td class="summary-num-cell">{{ row.latest_display }}</td>
+                                            <td class="summary-num-cell{% if row.changed %} summary-change-active{% endif %}">{{ row.change_display }}</td>
+                                            <td class="summary-tenor-cell">{{ row.tenure }}</td>
+                                            <td class="summary-date-cell">{{ row.effective_date }}</td>
+                                        </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Section 2: Bulk 3-10 Cr -->
+            <section class="summary-section-block" data-summary-section="bulk_3_10">
+                <div class="summary-section-banner summary-banner-peach">
+                    <div>
+                        <h2>{{ summary.bulk_3_10.banner_title }}</h2>
+                        <div class="summary-sub-banner">{{ summary.bulk_3_10.sub_banner_title }}</div>
+                    </div>
+                    <span class="summary-date-meta">
+                        Latest (T): <strong>{{ summary.bulk_3_10.latest_display }}</strong>
+                        &nbsp;|&nbsp;
+                        Previous ({% if summary.bulk_3_10.is_exact_t_minus_1 %}T-1{% else %}Prior Run{% endif %}):
+                        <strong>{{ summary.bulk_3_10.previous_display }}</strong>
+                    </span>
+                </div>
+
+                <div class="summary-dual-grid">
+                    <div class="summary-table-card">
+                        <div class="summary-panel-heading">{{ summary.bulk_3_10.left_title }}</div>
+                        <div class="summary-table-scroll">
+                            <table class="summary-table">
+                                <thead>
+                                    <tr>
+                                        <th>Category</th>
+                                        <th>Name of bank</th>
+                                        <th>Previous</th>
+                                        <th>Latest</th>
+                                        <th>Change</th>
+                                        <th>{{ summary.bulk_3_10.tenure_col }}</th>
+                                        <th>{{ summary.bulk_3_10.date_col }}</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for row in summary.bulk_3_10.left_rows %}
+                                        <tr class="summary-data-row{% if row.is_au %} summary-au-row{% else %} summary-group-{{ row.group_color|lower }}{% endif %}{% if row.changed %} summary-changed-row{% endif %}">
+                                            <td class="summary-group-cell">{% if not row.is_au %}{{ row.group_label }}{% endif %}</td>
+                                            <td class="summary-bank-cell">{{ row.bank_name }}</td>
+                                            <td class="summary-num-cell">{{ row.previous_display }}</td>
+                                            <td class="summary-num-cell">{{ row.latest_display }}</td>
+                                            <td class="summary-num-cell{% if row.changed %} summary-change-active{% endif %}">{{ row.change_display }}</td>
+                                            <td class="summary-tenor-cell">{{ row.tenure }}</td>
+                                            <td class="summary-date-cell">{{ row.effective_date }}</td>
+                                        </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <div class="summary-table-card">
+                        <div class="summary-panel-heading">{{ summary.bulk_3_10.right_title }}</div>
+                        <div class="summary-table-scroll">
+                            <table class="summary-table">
+                                <thead>
+                                    <tr>
+                                        <th>Category</th>
+                                        <th>Name of bank</th>
+                                        <th>Previous</th>
+                                        <th>Latest</th>
+                                        <th>Change</th>
+                                        <th>{{ summary.bulk_3_10.tenure_col }}</th>
+                                        <th>{{ summary.bulk_3_10.date_col }}</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for row in summary.bulk_3_10.right_rows %}
+                                        <tr class="summary-data-row{% if row.is_au %} summary-au-row{% else %} summary-group-{{ row.group_color|lower }}{% endif %}{% if row.changed %} summary-changed-row{% endif %}">
+                                            <td class="summary-group-cell">{% if not row.is_au %}{{ row.group_label }}{% endif %}</td>
+                                            <td class="summary-bank-cell">{{ row.bank_name }}</td>
+                                            <td class="summary-num-cell">{{ row.previous_display }}</td>
+                                            <td class="summary-num-cell">{{ row.latest_display }}</td>
+                                            <td class="summary-num-cell{% if row.changed %} summary-change-active{% endif %}">{{ row.change_display }}</td>
+                                            <td class="summary-tenor-cell">{{ row.tenure }}</td>
+                                            <td class="summary-date-cell">{{ row.effective_date }}</td>
+                                        </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Section 3: Bulk Above 10 Cr -->
+            <section class="summary-section-block" data-summary-section="bulk_10_plus">
+                <div class="summary-section-banner">
+                    <h2>{{ summary.bulk_10_plus.banner_title }}</h2>
+                    <span class="summary-date-meta">
+                        Latest (T): <strong>{{ summary.bulk_10_plus.latest_display }}</strong>
+                        &nbsp;|&nbsp;
+                        Previous ({% if summary.bulk_10_plus.is_exact_t_minus_1 %}T-1{% else %}Prior Run{% endif %}):
+                        <strong>{{ summary.bulk_10_plus.previous_display }}</strong>
+                    </span>
+                </div>
+
+                <div class="summary-dual-grid">
+                    <div class="summary-table-card">
+                        <div class="summary-panel-heading">{{ summary.bulk_10_plus.left_title }}</div>
+                        <div class="summary-table-scroll">
+                            <table class="summary-table">
+                                <thead>
+                                    <tr>
+                                        <th>Category</th>
+                                        <th>Name of bank</th>
+                                        <th>Previous</th>
+                                        <th>Latest</th>
+                                        <th>Change</th>
+                                        <th>{{ summary.bulk_10_plus.tenure_col }}</th>
+                                        <th>{{ summary.bulk_10_plus.date_col }}</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for row in summary.bulk_10_plus.left_rows %}
+                                        <tr class="summary-data-row{% if row.is_au %} summary-au-row{% else %} summary-group-{{ row.group_color|lower }}{% endif %}{% if row.changed %} summary-changed-row{% endif %}">
+                                            <td class="summary-group-cell">{% if not row.is_au %}{{ row.group_label }}{% endif %}</td>
+                                            <td class="summary-bank-cell">{{ row.bank_name }}</td>
+                                            <td class="summary-num-cell">{{ row.previous_display }}</td>
+                                            <td class="summary-num-cell">{{ row.latest_display }}</td>
+                                            <td class="summary-num-cell{% if row.changed %} summary-change-active{% endif %}">{{ row.change_display }}</td>
+                                            <td class="summary-tenor-cell">{{ row.tenure }}</td>
+                                            <td class="summary-date-cell">{{ row.effective_date }}</td>
+                                        </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <div class="summary-table-card">
+                        <div class="summary-panel-heading">{{ summary.bulk_10_plus.right_title }}</div>
+                        <div class="summary-table-scroll">
+                            <table class="summary-table">
+                                <thead>
+                                    <tr>
+                                        <th>Category</th>
+                                        <th>Name of bank</th>
+                                        <th>Previous</th>
+                                        <th>Latest</th>
+                                        <th>Change</th>
+                                        <th>{{ summary.bulk_10_plus.tenure_col }}</th>
+                                        <th>{{ summary.bulk_10_plus.date_col }}</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for row in summary.bulk_10_plus.right_rows %}
+                                        <tr class="summary-data-row{% if row.is_au %} summary-au-row{% else %} summary-group-{{ row.group_color|lower }}{% endif %}{% if row.changed %} summary-changed-row{% endif %}">
+                                            <td class="summary-group-cell">{% if not row.is_au %}{{ row.group_label }}{% endif %}</td>
+                                            <td class="summary-bank-cell">{{ row.bank_name }}</td>
+                                            <td class="summary-num-cell">{{ row.previous_display }}</td>
+                                            <td class="summary-num-cell">{{ row.latest_display }}</td>
+                                            <td class="summary-num-cell{% if row.changed %} summary-change-active{% endif %}">{{ row.change_display }}</td>
+                                            <td class="summary-tenor-cell">{{ row.tenure }}</td>
+                                            <td class="summary-date-cell">{{ row.effective_date }}</td>
+                                        </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </section>
+    {% endif %}
+</main>
+
+<script>
+(function () {
+    "use strict";
+
+    const tabButtons = Array.from(document.querySelectorAll("[data-summary-tab]"));
+    const sectionBlocks = Array.from(document.querySelectorAll("[data-summary-section]"));
+    const searchInput = document.getElementById("summary-table-search");
+    const changeToggle = document.getElementById("summary-change-toggle");
+
+    function activateTab(tabKey) {
+        tabButtons.forEach(function (button) {
+            const isActive = button.dataset.summaryTab === tabKey;
+            button.classList.toggle("active", isActive);
+            button.setAttribute("aria-selected", isActive ? "true" : "false");
+        });
+
+        sectionBlocks.forEach(function (block) {
+            const show = tabKey === "all" || block.dataset.summarySection === tabKey;
+            block.hidden = !show;
+        });
+    }
+
+    function filterRows(query) {
+        const needle = String(query || "").trim().toLowerCase();
+        document.querySelectorAll(".summary-data-row").forEach(function (row) {
+            const text = row.textContent.toLowerCase().replace(/\s+/g, " ").trim();
+            row.hidden = needle !== "" && !text.includes(needle);
+        });
+    }
+
+    tabButtons.forEach(function (button) {
+        button.addEventListener("click", function () {
+            activateTab(button.dataset.summaryTab);
+        });
+    });
+
+    if (searchInput) {
+        searchInput.addEventListener("input", function () {
+            filterRows(searchInput.value);
+        });
+    }
+
+    if (changeToggle) {
+        changeToggle.addEventListener("change", function () {
+            document.body.classList.toggle("summary-hide-changes", !changeToggle.checked);
+        });
+    }
+})();
+</script>
+{% endblock %}

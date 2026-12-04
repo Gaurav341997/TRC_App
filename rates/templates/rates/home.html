@@ -6,6 +6,7 @@
 {% url "retail_comparison" as retail_url %}
 {% url "bulk_comparison" as bulk_url %}
 {% url "nre_nro_comparison" as nre_nro_url %}
+{% url "summary_comparison" as summary_url %}
 {% url "logout" as logout_url %}
 
 <header class="topbar">
@@ -47,7 +48,7 @@
             <h1>Select a Treasury module</h1>
 
             <p>
-                Access the Rate Console, Retail TD, Bulk TD and NRE/NRO
+                Access the Rate Console, Retail TD, Bulk TD, NRE/NRO and Summary
                 comparison dashboards from one place.
             </p>
         </div>
@@ -188,6 +189,40 @@
             </div>
 
             <span class="trc-module-arrow" aria-hidden="true">{% if can_access_nre_nro %}&#8594;{% else %}&#128274;{% endif %}</span>
+        </a>
+
+        <!-- Module 05: Summary -->
+        <a href="{{ summary_url }}"
+           class="trc-module-card trc-module-summary{% if not can_access_summary %} trc-module-locked{% endif %}"
+           title="{% if can_access_summary %}Open Summary Dashboard{% else %}Access Restricted - Contact Administrator for permission{% endif %}">
+            <div class="trc-module-icon">
+                <svg width="28" height="28" viewBox="0 0 24 24"
+                     fill="none" stroke="currentColor" stroke-width="2"
+                     stroke-linecap="round" stroke-linejoin="round"
+                     aria-hidden="true">
+                    <path d="M3 3v18h18"></path>
+                    <path d="M18 17V9"></path>
+                    <path d="M13 17V5"></path>
+                    <path d="M8 17v-3"></path>
+                </svg>
+            </div>
+
+            <div class="trc-module-content">
+                <span class="trc-module-number">MODULE 05</span>
+                <h2>Summary</h2>
+                <p>
+                    Compare peak Retail (RTD &amp; Senior Citizen) and Bulk
+                    (3-10 Cr &amp; Above 10 Cr) rates against T-1 day rates.
+                </p>
+                {% if can_access_summary %}
+                    <span class="trc-module-action-text">Open Summary Dashboard</span>
+                {% else %}
+                    <span class="module-perm-badge locked">No Permission</span>
+                    <span class="trc-module-action-text" style="color:#ef4444;font-size:12px;">Restricted</span>
+                {% endif %}
+            </div>
+
+            <span class="trc-module-arrow" aria-hidden="true">{% if can_access_summary %}&#8594;{% else %}&#128274;{% endif %}</span>
         </a>
     </section>
 

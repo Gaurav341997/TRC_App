@@ -30,3 +30,22 @@ Thumbs.db
 # Large log files
 ftr.log
 logs/
+
+# Unused variant backups
+*_linux*.py
+*_gameft.py
+UAT_FIXED_FUNCTIONS.txt
+
+# Test / scratch / scraper caches
+scratch/
+rates/comparison_engine/scratch/
+rates/comparison_engine/raw_sources/
+test/
+*_linux*.py
+*_gameft.py
+UAT_FIXED_FUNCTIONS.txt
+scratch/
+rates/comparison_engine/scratch/
+rates/comparison_engine/raw_sources/
+rates/comparison_engine/debug/
+rates/comparison_engine/output*/*_[0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9]_[0-9][0-9][0-9][0-9][0-9][0-9].csv
