@@ -1099,6 +1099,71 @@ body:has(.retail-dashboard) {
 }
 
 /* ----------------------------------------------------------
+   RULE 6B: SAVINGS ACCOUNT (TWO HEADER ROWS: 38px + 38px)
+   ---------------------------------------------------------- */
+.savings-comparison-table tr.savings-category-header > th:not(.retail-first-column) {
+  top: 0 !important;
+  height: 38px !important;
+  min-height: 38px !important;
+  max-height: 38px !important;
+  line-height: 38px !important;
+  padding: 0 6px !important;
+  z-index: 45 !important;
+  font-size: 11px !important;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #0f172a !important;
+}
+
+.savings-comparison-table tr.savings-category-header > th.savings-grp-public {
+  background-color: #fce4d6 !important;
+}
+.savings-comparison-table tr.savings-category-header > th.savings-grp-large {
+  background-color: #fff2cc !important;
+}
+.savings-comparison-table tr.savings-category-header > th.savings-grp-comp {
+  background-color: #d9e1f2 !important;
+}
+.savings-comparison-table tr.savings-category-header > th.savings-grp-other {
+  background-color: #e2efda !important;
+}
+.savings-comparison-table tr.savings-category-header > th.savings-grp-sfb {
+  background-color: #c6e0b4 !important;
+}
+.savings-comparison-table tr.savings-category-header > th.savings-au-header {
+  background-color: #5b1858 !important;
+  color: #ffffff !important;
+  border-left: 2px solid #c084fc !important;
+  border-bottom: 2px solid #475569 !important;
+}
+
+.savings-comparison-table tr.savings-bank-header > th {
+  top: 38px !important;
+  height: 38px !important;
+  min-height: 38px !important;
+  max-height: 38px !important;
+  line-height: 38px !important;
+  padding: 0 6px !important;
+  z-index: 40 !important;
+  background-color: #1e293b !important;
+  color: #ffffff !important;
+  font-size: 11.5px !important;
+  border-bottom: 2px solid #475569 !important;
+  box-shadow: 0 3px 6px rgba(0, 0, 0, 0.15) !important;
+}
+
+.savings-comparison-table th:not(.retail-first-column),
+.savings-comparison-table td:not(.retail-first-column) {
+  width: 84px !important;
+  min-width: 84px !important;
+  max-width: 84px !important;
+}
+
+.savings-comparison-table tbody td:last-child {
+  border-left: 2px solid #c084fc !important;
+}
+
+/* ----------------------------------------------------------
    RULE 7: AU BANK RATE COMPARISON HIGHLIGHTS
    Crisp, distinct emerald and ruby highlights with high legibility
    ---------------------------------------------------------- */
@@ -1341,6 +1406,12 @@ body:has(.retail-dashboard) {
   --module-accent: #7c3aed;
   --module-soft: rgba(139, 92, 246, 0.18);
   --module-border: #c4b5fd;
+}
+
+.trc-module-savings {
+  --module-accent: #0f766e;
+  --module-soft: rgba(20, 184, 166, 0.18);
+  --module-border: #5eead4;
 }
 
 .trc-module-card.trc-module-locked {

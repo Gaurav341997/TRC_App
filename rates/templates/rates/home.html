@@ -7,6 +7,7 @@
 {% url "bulk_comparison" as bulk_url %}
 {% url "nre_nro_comparison" as nre_nro_url %}
 {% url "summary_comparison" as summary_url %}
+{% url "savings_comparison" as savings_url %}
 {% url "logout" as logout_url %}
 
 <header class="topbar">
@@ -223,6 +224,38 @@
             </div>
 
             <span class="trc-module-arrow" aria-hidden="true">{% if can_access_summary %}&#8594;{% else %}&#128274;{% endif %}</span>
+        </a>
+
+        <!-- Module 06: Savings Account -->
+        <a href="{{ savings_url }}"
+           class="trc-module-card trc-module-savings{% if not can_access_savings %} trc-module-locked{% endif %}"
+           title="{% if can_access_savings %}Open Savings Account Dashboard{% else %}Access Restricted - Contact Administrator for permission{% endif %}">
+            <div class="trc-module-icon">
+                <svg width="28" height="28" viewBox="0 0 24 24"
+                     fill="none" stroke="currentColor" stroke-width="2"
+                     stroke-linecap="round" stroke-linejoin="round"
+                     aria-hidden="true">
+                    <path d="M12 1v22"></path>
+                    <path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path>
+                </svg>
+            </div>
+
+            <div class="trc-module-content">
+                <span class="trc-module-number">MODULE 06</span>
+                <h2>Savings Account</h2>
+                <p>
+                    Compare balance-slab Savings Account interest rates across
+                    Public, Private, and Small Finance Banks against AU Bank.
+                </p>
+                {% if can_access_savings %}
+                    <span class="trc-module-action-text">Open Savings Dashboard</span>
+                {% else %}
+                    <span class="module-perm-badge locked">No Permission</span>
+                    <span class="trc-module-action-text" style="color:#ef4444;font-size:12px;">Restricted</span>
+                {% endif %}
+            </div>
+
+            <span class="trc-module-arrow" aria-hidden="true">{% if can_access_savings %}&#8594;{% else %}&#128274;{% endif %}</span>
         </a>
     </section>
 

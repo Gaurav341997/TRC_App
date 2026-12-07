@@ -1,0 +1,30 @@
+﻿Bank,AmountSlab,MinRupees,MaxRupees,Rate,EffectiveDate,SourceURL,ExtractionMode,ScrapedAt
+AXIS,Upto 1 lakh,0,100000,2.5,2026-12-07,https://www.axis.bank.in/accounts/savings-account/savings-account-interest-rate,official_html_table,2026-12-07T16:31:11+05:30
+AXIS,INR 1 lakh to 3 lakhs,100001,300000,2.5,2026-12-07,https://www.axis.bank.in/accounts/savings-account/savings-account-interest-rate,official_html_table,2026-12-07T16:31:11+05:30
+AXIS,INR 3 lakh to 5 lakhs,300001,500000,2.5,2026-12-07,https://www.axis.bank.in/accounts/savings-account/savings-account-interest-rate,official_html_table,2026-12-07T16:31:11+05:30
+AXIS,INR 5 lakhs to 7 lakhs,500001,700000,2.5,2026-12-07,https://www.axis.bank.in/accounts/savings-account/savings-account-interest-rate,official_html_table,2026-12-07T16:31:11+05:30
+AXIS,INR 7 lakhs to 10 lakhs,700001,1000000,2.5,2026-12-07,https://www.axis.bank.in/accounts/savings-account/savings-account-interest-rate,official_html_table,2026-12-07T16:31:11+05:30
+AXIS,INR 10 lakhs to 25 lakhs,1000001,2500000,2.5,2026-12-07,https://www.axis.bank.in/accounts/savings-account/savings-account-interest-rate,official_html_table,2026-12-07T16:31:11+05:30
+AXIS,INR 25 lakhs to 30 lakhs,2500001,3000000,2.5,2026-12-07,https://www.axis.bank.in/accounts/savings-account/savings-account-interest-rate,official_html_table,2026-12-07T16:31:11+05:30
+AXIS,INR 30 lakhs to 50 lakhs,3000001,5000000,2.5,2026-12-07,https://www.axis.bank.in/accounts/savings-account/savings-account-interest-rate,official_html_table,2026-12-07T16:31:11+05:30
+AXIS,INR 50 lakhs to 1 Crore,5000001,10000000,2.5,2026-12-07,https://www.axis.bank.in/accounts/savings-account/savings-account-interest-rate,official_html_table,2026-12-07T16:31:11+05:30
+AXIS,INR 1 Crore to 2 Crores,10000001,20000000,2.5,2026-12-07,https://www.axis.bank.in/accounts/savings-account/savings-account-interest-rate,official_html_table,2026-12-07T16:31:11+05:30
+AXIS,INR 2 Crores to 3 Crores,20000001,30000000,2.5,2026-12-07,https://www.axis.bank.in/accounts/savings-account/savings-account-interest-rate,official_html_table,2026-12-07T16:31:11+05:30
+AXIS,INR 3 Crores to 5 Crores,30000001,50000000,2.5,2026-12-07,https://www.axis.bank.in/accounts/savings-account/savings-account-interest-rate,official_html_table,2026-12-07T16:31:11+05:30
+AXIS,INR 5 Crores to 7.5 Crores,50000001,75000000,2.5,2026-12-07,https://www.axis.bank.in/accounts/savings-account/savings-account-interest-rate,official_html_table,2026-12-07T16:31:11+05:30
+AXIS,INR 7.5 Crores to 10 Crores,75000001,100000000,2.5,2026-12-07,https://www.axis.bank.in/accounts/savings-account/savings-account-interest-rate,official_html_table,2026-12-07T16:31:11+05:30
+AXIS,INR 10 Crores to 20 Crores,100000001,200000000,2.5,2026-12-07,https://www.axis.bank.in/accounts/savings-account/savings-account-interest-rate,official_html_table,2026-12-07T16:31:11+05:30
+AXIS,INR 20 Crores to 25 Crores,200000001,250000000,2.5,2026-12-07,https://www.axis.bank.in/accounts/savings-account/savings-account-interest-rate,official_html_table,2026-12-07T16:31:11+05:30
+AXIS,INR 25 Crores to 50 Crores,250000001,500000000,2.5,2026-12-07,https://www.axis.bank.in/accounts/savings-account/savings-account-interest-rate,official_html_table,2026-12-07T16:31:11+05:30
+AXIS,INR 50 Crores to 75 Crores,500000001,750000000,2.5,2026-12-07,https://www.axis.bank.in/accounts/savings-account/savings-account-interest-rate,official_html_table,2026-12-07T16:31:11+05:30
+AXIS,INR 75 Crores to 100 Crores,750000001,1000000000,2.5,2026-12-07,https://www.axis.bank.in/accounts/savings-account/savings-account-interest-rate,official_html_table,2026-12-07T16:31:11+05:30
+AXIS,INR 100 Crores to 150 Crores,1000000001,1500000000,2.5,2026-12-07,https://www.axis.bank.in/accounts/savings-account/savings-account-interest-rate,official_html_table,2026-12-07T16:31:11+05:30
+AXIS,INR 150 Crores to 200 Crores,1500000001,2000000000,2.5,2026-12-07,https://www.axis.bank.in/accounts/savings-account/savings-account-interest-rate,official_html_table,2026-12-07T16:31:11+05:30
+AXIS,INR 200 Crores to 250 Crores,2000000001,2500000000,2.5,2026-12-07,https://www.axis.bank.in/accounts/savings-account/savings-account-interest-rate,official_html_table,2026-12-07T16:31:11+05:30
+AXIS,INR 250 Crores to 300 Crores,2500000001,3000000000,2.5,2026-12-07,https://www.axis.bank.in/accounts/savings-account/savings-account-interest-rate,official_html_table,2026-12-07T16:31:11+05:30
+AXIS,INR 300 Crores to 400 Crores,3000000001,4000000000,2.5,2026-12-07,https://www.axis.bank.in/accounts/savings-account/savings-account-interest-rate,official_html_table,2026-12-07T16:31:11+05:30
+AXIS,INR 400 Crores to 500 Crores,4000000001,5000000000,2.5,2026-12-07,https://www.axis.bank.in/accounts/savings-account/savings-account-interest-rate,official_html_table,2026-12-07T16:31:11+05:30
+AXIS,INR 500 Crores to 750 Crores,5000000001,7500000000,2.5,2026-12-07,https://www.axis.bank.in/accounts/savings-account/savings-account-interest-rate,official_html_table,2026-12-07T16:31:11+05:30
+AXIS,INR 750 Crores to 1400 Crores,7500000001,14000000000,2.5,2026-12-07,https://www.axis.bank.in/accounts/savings-account/savings-account-interest-rate,official_html_table,2026-12-07T16:31:11+05:30
+AXIS,INR 1400 Crores to 1500 Crores,14000000001,15000000000,2.5,2026-12-07,https://www.axis.bank.in/accounts/savings-account/savings-account-interest-rate,official_html_table,2026-12-07T16:31:11+05:30
+AXIS,INR 1500 Crores to 2000 Crores,15000000001,20000000000,2.5,2026-12-07,https://www.axis.bank.in/accounts/savings-account/savings-account-interest-rate,official_html_table,2026-12-07T16:31:11+05:30

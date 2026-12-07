@@ -22,6 +22,7 @@ def refresh_all_rates(request):
         "retail": "retail_comparison",
         "bulk": "bulk_comparison",
         "nre_nro": "nre_nro_comparison",
+        "savings": "savings_comparison",
         "summary": "summary_comparison",
         "home": "home",
     }
@@ -49,6 +50,8 @@ def refresh_all_rates(request):
         if requested_page == "retail"
         else "NRE/NRO TD"
         if requested_page == "nre_nro"
+        else "Savings Account"
+        if requested_page == "savings"
         else "Summary"
         if requested_page == "summary"
         else "Rate"

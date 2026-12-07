@@ -5,9 +5,11 @@ from rates.permissions import is_trc_admin, module_access_required, trc_access_r
 from rates.selectors import (
     BULK_SHEET_CONFIG,
     NRE_NRO_SHEET_CONFIG,
+    SAVINGS_SHEET_CONFIG,
     get_bulk_workbook_path,
     get_nre_nro_workbook_path,
     get_retail_workbook_status,
+    get_savings_workbook_path,
     load_comparison_dashboard_data,
     load_retail_dashboard_data,
     load_summary_dashboard_data,
@@ -101,4 +103,27 @@ def summary_comparison(request):
 def retail_comparison_status(request):
     """Return the current Retail workbook status."""
     return JsonResponse(get_retail_workbook_status())
+
+
+@module_access_required("savings", "Savings Account Interest Rate")
+def savings_comparison(request):
+    """Display the Savings Account comparison workbook as a TRC dashboard."""
+    savings_data = load_comparison_dashboard_data(
+        workbook_path=get_savings_workbook_path(),
+        sheet_config=SAVINGS_SHEET_CONFIG,
+        module_label="Savings Account",
+    )
+
+    return render(
+        request,
+        "rates/comparison/savings.html",
+        {
+            "is_admin": is_trc_admin(request.user),
+            "workbook_available": savings_data.get("available", False),
+            "workbook_error": savings_data.get("error"),
+            "workbook_updated_at": savings_data.get("updated_at"),
+            "workbook_size": savings_data.get("size"),
+            "savings_sheets": savings_data.get("sheets", []),
+        },
+    )
 

@@ -31,6 +31,7 @@ def home(request):
             "can_access_bulk": user_has_module_access(request.user, "bulk"),
             "can_access_nre_nro": user_has_module_access(request.user, "nre_nro"),
             "can_access_summary": user_has_module_access(request.user, "summary"),
+            "can_access_savings": user_has_module_access(request.user, "savings"),
         },
     )
 

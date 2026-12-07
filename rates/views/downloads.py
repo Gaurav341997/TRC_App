@@ -5,6 +5,7 @@ from rates.selectors import (
     get_bulk_workbook_path,
     get_nre_nro_workbook_path,
     get_retail_workbook_path,
+    get_savings_workbook_path,
     get_summary_workbook_path,
     load_summary_dashboard_data,
 )
@@ -81,5 +82,14 @@ def download_summary_comparison(request):
     return _serve_workbook_file(
         workbook_path,
         "Summary comparison workbook has not been generated yet.",
+    )
+
+
+@module_api_access_required("savings")
+def download_savings_comparison(request):
+    """Download the latest generated Savings Account comparison workbook."""
+    return _serve_workbook_file(
+        get_savings_workbook_path(),
+        "Savings Account comparison workbook has not been generated yet.",
     )
 

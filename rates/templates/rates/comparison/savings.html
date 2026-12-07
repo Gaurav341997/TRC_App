@@ -1,0 +1,276 @@
+{% extends "rates/base.html" %}
+
+{% block body %}
+{% url "home" as home_url %}
+{% url "logout" as logout_url %}
+
+<header class="topbar">
+    <div class="topbar-inner">
+        <div class="brand">
+            <div class="brand-mark">INR</div>
+            <span class="brand-name">Treasury Rates</span>
+
+            {% if is_admin %}
+                <a href="/admin/"
+                   class="role-chip role-admin"
+                   title="Open Admin Panel">
+                    Administrator
+                </a>
+                <a href="/admin/auth/user/"
+                   class="manage-users-link">
+                    Manage Users
+                </a>
+            {% else %}
+                <span class="role-chip role-user">Treasury User</span>
+            {% endif %}
+        </div>
+
+        <div class="topbar-actions">
+            <a href="{% url 'home' %}"
+               class="topbar-home-button"
+               title="Go to application home">
+                <svg width="16"
+                     height="16"
+                     viewBox="0 0 24 24"
+                     fill="none"
+                     stroke="currentColor"
+                     stroke-width="2.2"
+                     stroke-linecap="round"
+                     stroke-linejoin="round"
+                     aria-hidden="true">
+                    <path d="M3 11L12 3L21 11"></path>
+                    <path d="M5 10V21H19V10"></path>
+                    <path d="M9 21V14H15V21"></path>
+                </svg>
+                <span>Home</span>
+            </a>
+
+            <form action="{{ logout_url }}"
+                  method="post"
+                  class="logout-form">
+                {% csrf_token %}
+                <button type="submit" class="signout">Sign out</button>
+            </form>
+        </div>
+    </div>
+</header>
+
+<main class="retail-dashboard">
+    <section class="retail-dashboard-header">
+        <div class="retail-dashboard-title-wrap">
+            <h1>Savings Account Interest Rate</h1>
+            <p>Balance-slab Savings Account interest rate comparison across peer banks against AU BANK.</p>
+
+            {% if workbook_available %}
+                <div class="retail-last-updated">
+                    Last updated:
+                    <strong>{{ workbook_updated_at|date:"d-M-Y H:i" }}</strong>
+                </div>
+            {% endif %}
+        </div>
+
+        <div class="retail-header-actions">
+            <a href="{% url 'refresh_all_rates' %}?next=savings"
+               class="retail-download-button"
+               title="Refresh comparison rates">
+                Refresh Rates
+            </a>
+
+            {% if workbook_available %}
+                <a href="{% url 'download_savings_comparison' %}"
+                   class="retail-download-button"
+                   title="Download the latest Savings Account comparison workbook">
+                    Download Excel
+                </a>
+            {% else %}
+                <button type="button"
+                        class="retail-download-button"
+                        disabled
+                        title="Savings Account comparison workbook is unavailable">
+                    Download Excel
+                </button>
+            {% endif %}
+        </div>
+    </section>
+
+    {% if messages %}
+        <section class="comparison-message-list">
+            {% for message in messages %}
+                <div class="comparison-message{% if message.tags %} {{ message.tags }}{% endif %}">
+                    {{ message }}
+                </div>
+            {% endfor %}
+        </section>
+    {% endif %}
+
+    {% if workbook_error %}
+        <section class="retail-error-message">
+            <strong>Savings Account comparison workbook unavailable</strong>
+            <div>{{ workbook_error }}</div>
+        </section>
+    {% endif %}
+
+    {% if workbook_available %}
+        <section class="retail-dashboard-card">
+            <div class="retail-toolbar">
+                <div class="retail-sheet-tabs"
+                     role="tablist"
+                     aria-label="Savings Account comparison sheet">
+                    {% for sheet in savings_sheets %}
+                        <button type="button"
+                                class="retail-sheet-tab{% if forloop.first %} active{% endif %}"
+                                data-savings-sheet="{{ sheet.key }}"
+                                role="tab"
+                                aria-selected="{% if forloop.first %}true{% else %}false{% endif %}"
+                                aria-controls="savings-sheet-{{ sheet.key }}">
+                            {{ sheet.label }}
+                        </button>
+                    {% endfor %}
+                </div>
+
+                <div class="retail-filter-wrap">
+                    <label for="savings-table-search" class="retail-search-label">
+                        Search
+                    </label>
+                    <input type="search"
+                           id="savings-table-search"
+                           class="retail-search-input"
+                           placeholder="Search balance slab or rate..."
+                           autocomplete="off">
+                    <label class="retail-highlight-control">
+                        <input type="checkbox" id="savings-highlight-toggle" checked>
+                        Show AU comparison colors
+                    </label>
+                </div>
+            </div>
+
+            {% for sheet in savings_sheets %}
+                <section id="savings-sheet-{{ sheet.key }}"
+                         class="retail-sheet-panel{% if forloop.first %} active{% endif %}"
+                         data-savings-panel="{{ sheet.key }}"
+                         role="tabpanel"
+                         {% if not forloop.first %}hidden{% endif %}>
+
+                    <div class="retail-sheet-heading">
+                        <div>
+                            <h2>{{ sheet.label }}</h2>
+                            {% if sheet.available %}
+                                <p>{{ sheet.row_count }} workbook rows</p>
+                            {% endif %}
+                        </div>
+
+                        {% if sheet.available %}
+                            <span class="retail-ready-chip">Data available</span>
+                        {% endif %}
+                    </div>
+
+                    {% if sheet.error %}
+                        <div class="retail-sheet-error">{{ sheet.error }}</div>
+                    {% elif sheet.rows %}
+                        <div class="retail-table-container">
+                            <table class="retail-comparison-table savings-comparison-table">
+                                <thead>
+                                    <tr class="retail-header-row savings-category-header">
+                                        <th class="retail-cell retail-first-column"
+                                            rowspan="2"
+                                            scope="col">
+                                            Balance Slab
+                                        </th>
+                                        <th class="retail-cell savings-grp-public" scope="colgroup">Public Bank</th>
+                                        <th class="retail-cell savings-grp-large" colspan="4" scope="colgroup">Large Private Banks</th>
+                                        <th class="retail-cell savings-grp-comp" colspan="3" scope="colgroup">Competition Banks</th>
+                                        <th class="retail-cell savings-grp-other" colspan="3" scope="colgroup">Other Competition Banks</th>
+                                        <th class="retail-cell savings-grp-sfb" colspan="5" scope="colgroup">Small Finance Banks</th>
+                                        <th class="retail-cell savings-au-header" rowspan="2" scope="col">AU BANK</th>
+                                    </tr>
+
+                                    <tr class="retail-header-row savings-bank-header">
+                                        <th class="retail-cell" scope="col">SBI</th>
+                                        <th class="retail-cell" scope="col">HDFC</th>
+                                        <th class="retail-cell" scope="col">ICICI</th>
+                                        <th class="retail-cell" scope="col">AXIS</th>
+                                        <th class="retail-cell" scope="col">Kotak</th>
+                                        <th class="retail-cell" scope="col">YES</th>
+                                        <th class="retail-cell" scope="col">IndusInd</th>
+                                        <th class="retail-cell" scope="col">IDFC</th>
+                                        <th class="retail-cell" scope="col">Bandhan</th>
+                                        <th class="retail-cell" scope="col">RBL</th>
+                                        <th class="retail-cell" scope="col">DCB</th>
+                                        <th class="retail-cell" scope="col">Equitas</th>
+                                        <th class="retail-cell" scope="col">Utkarsh</th>
+                                        <th class="retail-cell" scope="col">Jana</th>
+                                        <th class="retail-cell" scope="col">Ujjivan</th>
+                                        <th class="retail-cell" scope="col">Suryoday</th>
+                                    </tr>
+                                </thead>
+
+                                <tbody>
+                                    {% for row in sheet.rows %}
+                                        {% if not row.is_header %}
+                                            {% with label=row.cells.0.value|default:"" %}
+                                                <tr class="savings-data-row{% if 'effective date' in label|lower %} bulk-effective-date-row{% endif %}">
+                                                    {% for cell in row.cells %}
+                                                        <td class="retail-cell{% if forloop.first %} retail-first-column{% endif %}{% if cell.is_au_bank %} rate-au-bank{% elif cell.status == 'lower' %} rate-lower-than-au{% elif cell.status == 'higher' %} rate-higher-than-au{% elif cell.status == 'equal' %} rate-equal-to-au{% endif %}">
+                                                            <span class="retail-cell-value">{{ cell.value }}</span>
+                                                        </td>
+                                                    {% endfor %}
+                                                </tr>
+                                            {% endwith %}
+                                        {% endif %}
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    {% else %}
+                        <div class="retail-empty-message">
+                            No records are available in this worksheet.
+                        </div>
+                    {% endif %}
+                </section>
+            {% endfor %}
+        </section>
+    {% else %}
+        <section class="retail-dashboard-card">
+            <div class="retail-empty-state">
+                <h2>Savings Account comparison workbook is not available</h2>
+                <p>Run the Savings Account scraper and comparison builder to generate the latest workbook.</p>
+            </div>
+        </section>
+    {% endif %}
+</main>
+
+<script>
+(function () {
+    "use strict";
+
+    const searchInput = document.getElementById("savings-table-search");
+    const highlightToggle = document.getElementById("savings-highlight-toggle");
+
+    function filterTable(searchText) {
+        const panel = document.querySelector("[data-savings-panel].active");
+        if (!panel) return;
+        const q = String(searchText || "").trim().toLowerCase();
+        panel.querySelectorAll(".savings-data-row").forEach(function (row) {
+            const rowText = row.textContent.toLowerCase().replace(/\s+/g, " ").trim();
+            row.hidden = q !== "" && !rowText.includes(q);
+        });
+    }
+
+    if (searchInput) {
+        searchInput.addEventListener("input", function () {
+            filterTable(searchInput.value);
+        });
+    }
+
+    if (highlightToggle) {
+        highlightToggle.addEventListener("change", function () {
+            document.body.classList.toggle(
+                "retail-hide-highlights",
+                !highlightToggle.checked
+            );
+        });
+    }
+})();
+</script>
+{% endblock %}
+

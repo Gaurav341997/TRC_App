@@ -32,6 +32,7 @@ class Sheet(models.Model):
             ("access_bulk_td", "Can access Module: Bulk TD Comparison"),
             ("access_nre_nro_td", "Can access Module: NRE/NRO TD Comparison"),
             ("access_summary_td", "Can access Module: Summary Dashboard"),
+            ("access_savings_td", "Can access Module: Savings Account Comparison"),
         ]
 
     def __str__(self):

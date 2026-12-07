@@ -29,7 +29,7 @@ class Command(BaseCommand):
             "--only",
             type=str,
             default="",
-            help="Comma-separated modules to refresh: retail,bulk,nre_nro (default: all)",
+            help="Comma-separated modules to refresh: retail,bulk,nre_nro,savings (default: all)",
         )
         parser.add_argument(
             "--skip-scrape",
@@ -59,6 +59,10 @@ class Command(BaseCommand):
             "nre_nro": {
                 "name": "NRE/NRO TD Comparison",
                 "script": comparison_dir / "nre_nro_main.py",
+            },
+            "savings": {
+                "name": "Savings Account Comparison",
+                "script": comparison_dir / "savings_main.py",
             },
             "summary": {
                 "name": "Summary Rate Comparison",

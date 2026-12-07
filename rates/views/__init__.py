@@ -3,6 +3,7 @@ from rates.permissions import (
     PERM_ACCESS_NRE_NRO_TD,
     PERM_ACCESS_RATE_CONSOLE,
     PERM_ACCESS_RETAIL_TD,
+    PERM_ACCESS_SAVINGS_TD,
     PERM_ACCESS_SUMMARY_TD,
     PERM_ACCESS_TRC,
     PERM_EDIT_PUBLISHED,
@@ -28,6 +29,7 @@ from .comparison import (
     nre_nro_comparison,
     retail_comparison,
     retail_comparison_status,
+    savings_comparison,
     summary_comparison,
 )
 from .dashboard import (
@@ -39,6 +41,7 @@ from .downloads import (
     download_bulk_comparison,
     download_nre_nro_comparison,
     download_retail_comparison,
+    download_savings_comparison,
     download_summary_comparison,
 )
 from .history import (
@@ -63,6 +66,7 @@ __all__ = [
     "PERM_ACCESS_NRE_NRO_TD",
     "PERM_ACCESS_RATE_CONSOLE",
     "PERM_ACCESS_RETAIL_TD",
+    "PERM_ACCESS_SAVINGS_TD",
     "PERM_ACCESS_SUMMARY_TD",
     "PERM_ACCESS_TRC",
     "PERM_EDIT_PUBLISHED",
@@ -76,6 +80,7 @@ __all__ = [
     "download_bulk_comparison",
     "download_nre_nro_comparison",
     "download_retail_comparison",
+    "download_savings_comparison",
     "download_summary_comparison",
     "get_history_detail",
     "get_history_list",
@@ -91,6 +96,7 @@ __all__ = [
     "retail_comparison_status",
     "save_draft",
     "save_published",
+    "savings_comparison",
     "sso_logout",
     "summary_comparison",
     "trc_access_required",

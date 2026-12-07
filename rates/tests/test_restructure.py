@@ -4,7 +4,7 @@ from django.apps import apps
 from django.test import SimpleTestCase
 from django.urls import resolve, reverse
 
-from rates.comparison_engine import bulk_main, nre_nro_main, retail_main, summary_main
+from rates.comparison_engine import bulk_main, nre_nro_main, retail_main, savings_main, summary_main
 from rates.models import Group, Product, Rate, RateCardHistory, Sheet, Slab, Tenure
 from rates.services import (
     convert_to_nominal_monthly_dict,
@@ -48,11 +48,13 @@ class StructureAndCompatibilityTests(SimpleTestCase):
             ("bulk_comparison", {}),
             ("nre_nro_comparison", {}),
             ("summary_comparison", {}),
+            ("savings_comparison", {}),
             ("retail_comparison_status", {}),
             ("download_retail_comparison", {}),
             ("download_bulk_comparison", {}),
             ("download_nre_nro_comparison", {}),
             ("download_summary_comparison", {}),
+            ("download_savings_comparison", {}),
             ("refresh_all_rates", {}),
         ]
         for name, kwargs in named_urls:
@@ -79,6 +81,8 @@ class StructureAndCompatibilityTests(SimpleTestCase):
         self.assertTrue(callable(bulk_main.main))
         self.assertTrue(callable(bulk_main.build_workbook))
         self.assertTrue(callable(nre_nro_main.main))
+        self.assertTrue(callable(savings_main.main))
+        self.assertTrue(callable(savings_main.build_workbook))
         self.assertTrue(callable(summary_main.main))
         self.assertTrue(callable(summary_main.build_summary_data))
 

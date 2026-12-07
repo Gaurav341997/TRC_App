@@ -34,6 +34,7 @@ urlpatterns = [
     path("comparison/bulk/", views.bulk_comparison, name="bulk_comparison"),
     path("comparison/nre-nro/", views.nre_nro_comparison, name="nre_nro_comparison"),
     path("comparison/summary/", views.summary_comparison, name="summary_comparison"),
+    path("comparison/savings/", views.savings_comparison, name="savings_comparison"),
 
     # Retail Comparison APIs & Downloads
     path("api/comparison/retail/status/", views.retail_comparison_status, name="retail_comparison_status"),
@@ -47,6 +48,9 @@ urlpatterns = [
 
     # Summary Comparison Downloads
     path("comparison/summary/download/", views.download_summary_comparison, name="download_summary_comparison"),
+
+    # Savings Account Comparison Downloads
+    path("comparison/savings/download/", views.download_savings_comparison, name="download_savings_comparison"),
 
     # Rate Refresh Operations
     path("refresh-all-rates/", views.refresh_all_rates, name="refresh_all_rates"),

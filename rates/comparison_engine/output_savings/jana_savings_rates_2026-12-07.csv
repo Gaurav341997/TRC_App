@@ -1,0 +1,16 @@
+﻿Bank,AmountSlab,MinRupees,MaxRupees,Rate,EffectiveDate,SourceURL,ExtractionMode,ScrapedAt
+JANA,Upto 1 lakh,0,100000,2.5,2026-12-07,https://www.jana.bank.in/interest-rates/,official_html_table,2026-12-07T16:31:20+05:30
+JANA,INR 1 lakh to 3 lakhs,100001,300000,3.5,2026-12-07,https://www.jana.bank.in/interest-rates/,official_html_table,2026-12-07T16:31:20+05:30
+JANA,INR 3 lakh to 5 lakhs,300001,500000,3.5,2026-12-07,https://www.jana.bank.in/interest-rates/,official_html_table,2026-12-07T16:31:20+05:30
+JANA,INR 5 lakhs to 7 lakhs,500001,700000,4.5,2026-12-07,https://www.jana.bank.in/interest-rates/,official_html_table,2026-12-07T16:31:20+05:30
+JANA,INR 7 lakhs to 10 lakhs,700001,1000000,4.5,2026-12-07,https://www.jana.bank.in/interest-rates/,official_html_table,2026-12-07T16:31:20+05:30
+JANA,INR 10 lakhs to 25 lakhs,1000001,2500000,6.75,2026-12-07,https://www.jana.bank.in/interest-rates/,official_html_table,2026-12-07T16:31:20+05:30
+JANA,INR 25 lakhs to 30 lakhs,2500001,3000000,6.75,2026-12-07,https://www.jana.bank.in/interest-rates/,official_html_table,2026-12-07T16:31:20+05:30
+JANA,INR 30 lakhs to 50 lakhs,3000001,5000000,6.75,2026-12-07,https://www.jana.bank.in/interest-rates/,official_html_table,2026-12-07T16:31:20+05:30
+JANA,INR 50 lakhs to 1 Crore,5000001,10000000,7.0,2026-12-07,https://www.jana.bank.in/interest-rates/,official_html_table,2026-12-07T16:31:20+05:30
+JANA,INR 1 Crore to 2 Crores,10000001,20000000,7.0,2026-12-07,https://www.jana.bank.in/interest-rates/,official_html_table,2026-12-07T16:31:20+05:30
+JANA,INR 2 Crores to 3 Crores,20000001,30000000,7.0,2026-12-07,https://www.jana.bank.in/interest-rates/,official_html_table,2026-12-07T16:31:20+05:30
+JANA,INR 3 Crores to 5 Crores,30000001,50000000,7.0,2026-12-07,https://www.jana.bank.in/interest-rates/,official_html_table,2026-12-07T16:31:20+05:30
+JANA,INR 5 Crores to 7.5 Crores,50000001,75000000,7.0,2026-12-07,https://www.jana.bank.in/interest-rates/,official_html_table,2026-12-07T16:31:20+05:30
+JANA,INR 7.5 Crores to 10 Crores,75000001,100000000,7.0,2026-12-07,https://www.jana.bank.in/interest-rates/,official_html_table,2026-12-07T16:31:20+05:30
+JANA,INR 10 Crores to 20 Crores,100000001,200000000,7.0,2026-12-07,https://www.jana.bank.in/interest-rates/,official_html_table,2026-12-07T16:31:20+05:30

@@ -75,6 +75,7 @@ def start_background_refresh(requested_page: str, project_dir: Path):
         "retail": ("Retail TD", "rates/comparison_engine/retail_main.py"),
         "bulk": ("Bulk TD", "rates/comparison_engine/bulk_main.py"),
         "nre_nro": ("NRE/NRO TD", "rates/comparison_engine/nre_nro_main.py"),
+        "savings": ("Savings Account", "rates/comparison_engine/savings_main.py"),
         "summary": ("Summary", "rates/comparison_engine/summary_main.py"),
     }
 
@@ -82,7 +83,7 @@ def start_background_refresh(requested_page: str, project_dir: Path):
     ordered_keys = []
     if requested_page in all_scrapers and requested_page != "summary":
         ordered_keys.append(requested_page)
-    for k in ("bulk", "retail", "nre_nro", "summary"):
+    for k in ("bulk", "retail", "nre_nro", "savings", "summary"):
         if k not in ordered_keys:
             ordered_keys.append(k)
 

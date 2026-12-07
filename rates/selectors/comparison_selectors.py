@@ -70,6 +70,16 @@ RETAIL_SHEET_CONFIG = [
 
 SUMMARY_WORKBOOK_NAME = "AU_Summary_Rate_Comparison.xlsx"
 
+SAVINGS_WORKBOOK_NAME = "AU_Savings_Rate_Comparison.xlsx"
+
+SAVINGS_SHEET_CONFIG = [
+    {
+        "key": "savings",
+        "label": "Savings Account Interest Rate",
+        "sheet_name": "Savings Comparison",
+    },
+]
+
 
 def _comparison_workbook_path(filename):
     return (
@@ -100,10 +110,16 @@ def get_summary_workbook_path():
     return _comparison_workbook_path(SUMMARY_WORKBOOK_NAME)
 
 
+def get_savings_workbook_path():
+    """Return the absolute path of the generated Savings Account workbook."""
+    return _comparison_workbook_path(SAVINGS_WORKBOOK_NAME)
+
+
 def build_comparison_sheet_data(
     worksheet,
     header_row_count=2,
     stop_markers=None,
+    au_col_idx=1,
 ):
     """Parse worksheet rows and prepare display-ready JSON structure."""
     raw_matrix = [list(row) for row in worksheet.iter_rows(values_only=True)]
@@ -128,7 +144,6 @@ def build_comparison_sheet_data(
     column_count = max(len(row) for row in clean_matrix)
 
     processed_rows = []
-    au_col_idx = 1  # Standard AU Bank rate column position
 
     for row_idx, row in enumerate(clean_matrix):
         processed_cells = []
@@ -158,7 +173,8 @@ def build_comparison_sheet_data(
             # Comparison highlights for competitor columns
             if (
                 not is_header
-                and col_idx > au_col_idx
+                and col_idx != au_col_idx
+                and col_idx > 0
                 and au_rate_value is not None
             ):
                 comp_rate = to_numeric_rate(raw_value)
@@ -373,7 +389,12 @@ def load_comparison_dashboard_data(
             data_only=True,
         )
 
-        header_row_count = 4 if module_label == "Bulk TD" else 2
+        header_row_count = (
+            4 if module_label == "Bulk TD"
+            else 3 if module_label == "Savings Account"
+            else 2
+        )
+        au_col_idx = 17 if module_label == "Savings Account" else 1
 
         stop_markers = [
             "Colour logic",
@@ -418,6 +439,7 @@ def load_comparison_dashboard_data(
                 worksheet=worksheet,
                 header_row_count=header_row_count,
                 stop_markers=stop_markers,
+                au_col_idx=au_col_idx,
             )
 
             if module_label == "Bulk TD":

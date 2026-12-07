@@ -23,6 +23,7 @@ PERM_ACCESS_RETAIL_TD = f"{TRC_APP_LABEL}.access_retail_td"
 PERM_ACCESS_BULK_TD = f"{TRC_APP_LABEL}.access_bulk_td"
 PERM_ACCESS_NRE_NRO_TD = f"{TRC_APP_LABEL}.access_nre_nro_td"
 PERM_ACCESS_SUMMARY_TD = f"{TRC_APP_LABEL}.access_summary_td"
+PERM_ACCESS_SAVINGS_TD = f"{TRC_APP_LABEL}.access_savings_td"
 
 
 def is_trc_admin(user):
@@ -118,6 +119,8 @@ def trc_page_access_required(view_func):
             or request.user.has_perm(PERM_ACCESS_RETAIL_TD)
             or request.user.has_perm(PERM_ACCESS_BULK_TD)
             or request.user.has_perm(PERM_ACCESS_NRE_NRO_TD)
+            or request.user.has_perm(PERM_ACCESS_SUMMARY_TD)
+            or request.user.has_perm(PERM_ACCESS_SAVINGS_TD)
         ):
             return view_func(request, *args, **kwargs)
 
@@ -157,6 +160,7 @@ def user_has_module_access(user, module_key):
         "bulk": PERM_ACCESS_BULK_TD,
         "nre_nro": PERM_ACCESS_NRE_NRO_TD,
         "summary": PERM_ACCESS_SUMMARY_TD,
+        "savings": PERM_ACCESS_SAVINGS_TD,
     }
     required_perm = perm_map.get(module_key)
     if not required_perm:
